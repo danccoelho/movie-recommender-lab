@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "movie-recommender-lab"
+version = "0.1.0"
+description = "Projeto de sistemas de recomendação utilizando MovieLens"
+requires-python = ">=3.10"
+
+dependencies = [
+    "pandas",
+    "scikit-learn"
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
