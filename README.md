@@ -2,16 +2,17 @@
 
 Projeto desenvolvido para estudo e implementação de **Sistemas de Recomendação**, utilizando a base de dados **MovieLens**.
 
-O objetivo é evoluir o projeto de forma incremental, implementando diferentes algoritmos de recomendação enquanto aplica boas práticas de desenvolvimento em Python, arquitetura de software e Machine Learning.
+O objetivo é evoluir o projeto de forma incremental, implementando diferentes estratégias de recomendação e aplicando boas práticas de desenvolvimento em Python, arquitetura de software e Machine Learning.
 
 ---
 
 ## 📚 Funcionalidades
 
-Atualmente o projeto implementa:
+Atualmente, o projeto implementa:
 
-- 📥 Carregamento e preparação básica da base MovieLens;
-- ⭐ Sistema de recomendação **Best Seller**, baseado na média das avaliações e em uma quantidade mínima de avaliações.
+* 📥 Carregamento e preparação básica dos dados do MovieLens;
+* ⭐ Sistema de recomendação **Best Seller**;
+* 🔎 Sistema de recomendação baseado em **similaridade entre filmes**.
 
 ---
 
@@ -29,7 +30,8 @@ movie-recommender-lab/
 │   └── movie_recommender/
 │       ├── __init__.py
 │       ├── data_loader.py
-│       └── best_seller.py
+│       ├── best_seller.py
+│       └── similarity.py
 │
 ├── .gitignore
 ├── main.py
@@ -41,13 +43,169 @@ movie-recommender-lab/
 
 ## 🛠️ Tecnologias
 
-- Python 3.10+
-- Pandas
-- Scikit-Learn
+* Python 3.10+
+* Pandas
+* Scikit-Learn
 
 ---
 
-# 🚀 Como executar
+# 🧠 Sistemas de Recomendação
+
+## ⭐ Best Seller
+
+O modelo **Best Seller** recomenda os filmes com melhor avaliação, considerando:
+
+* Média das notas;
+* Quantidade mínima de avaliações.
+
+As avaliações são agrupadas por `movieId`, gerando:
+
+```text
+rating_mean  → média das avaliações
+rating_count → quantidade de avaliações
+```
+
+Somente filmes que atingem o valor definido em `minimum_ratings` entram no ranking:
+
+```python
+best_seller = BestSellerRecommender(
+    minimum_ratings=50
+)
+```
+
+Nesse exemplo, apenas filmes com pelo menos `50` avaliações são considerados.
+
+Depois, os resultados são ordenados pela maior média e, em caso de empate, pela maior quantidade de avaliações.
+
+```text
+Avaliações
+    ↓
+Média e quantidade por filme
+    ↓
+Filtro mínimo de avaliações
+    ↓
+Ordenação
+    ↓
+Top N filmes
+```
+
+Exemplo:
+
+```python
+best_seller.fit(
+    movies=movies,
+    ratings=ratings,
+)
+
+recommendations = best_seller.recommend(
+    top_n=10
+)
+```
+
+---
+
+## 🔎 Similaridade entre Filmes
+
+O modelo utiliza **filtragem colaborativa baseada em itens**.
+
+Filmes são considerados semelhantes quando recebem padrões de avaliações parecidos dos mesmos usuários. Informações como gênero, diretor ou sinopse não são utilizadas no cálculo.
+
+As avaliações são transformadas em uma matriz filme × usuário:
+
+```text
+            Usuário 1   Usuário 2   Usuário 3
+Filme A         5.0         4.0         0.0
+Filme B         4.5         4.0         0.0
+Filme C         1.0         0.0         5.0
+```
+
+O valor `0` indica que o usuário não avaliou o filme.
+
+Em seguida, a **similaridade cosseno** compara os padrões de avaliação:
+
+```python
+cosine_similarity(movie_user_matrix)
+```
+
+Quanto mais próximo de `1`, maior a similaridade entre os filmes.
+
+```text
+Avaliações
+    ↓
+Matriz filme × usuário
+    ↓
+Similaridade cosseno
+    ↓
+Ordenação por similaridade
+    ↓
+Top N filmes semelhantes
+```
+
+Exemplo:
+
+```python
+similarity.fit(
+    movies=movies,
+    ratings=ratings,
+)
+
+reference_movie, recommendations = similarity.recommend(
+    movie_id=1,
+    top_n=10,
+)
+```
+
+Parâmetros:
+
+```text
+movie_id → filme usado como referência
+top_n    → quantidade de recomendações
+```
+
+O próprio filme de referência é removido da lista final, pois sua similaridade com ele mesmo é igual a `1`.
+
+
+---
+
+# 🏗️ Arquitetura Atual
+
+O fluxo atual do projeto é:
+
+```text
+movies.csv + ratings.csv
+            │
+            ▼
+   MovieLensDataLoader
+            │
+            ▼
+     movies + ratings
+            │
+            ├───────────────────────┐
+            │                       │
+            ▼                       ▼
+ BestSellerRecommender    SimilarityRecommender
+            │                       │
+            ▼                       ▼
+Ranking de filmes       Filmes semelhantes
+            │                       │
+            └───────────┬───────────┘
+                        ▼
+               Top N recomendações
+```
+
+O `MovieLensDataLoader` é responsável por:
+
+* Carregar os arquivos CSV;
+* Verificar se os arquivos existem;
+* Remover filmes duplicados;
+* Remover avaliações duplicadas;
+* Retornar os DataFrames preparados.
+
+Os recomendadores recebem os DataFrames preparados e executam suas respectivas estratégias.
+
+---
+
+# 🚀 Como Executar
 
 ## 1. Clone o repositório
 
@@ -75,13 +233,13 @@ python3 -m venv .venv
 
 ## 3. Ative o ambiente virtual
 
-### Windows (PowerShell)
+### Windows — PowerShell
 
 ```bash
 .venv\Scripts\Activate.ps1
 ```
 
-### Windows (CMD)
+### Windows — CMD
 
 ```bash
 .venv\Scripts\activate
@@ -101,19 +259,25 @@ source .venv/bin/activate
 pip install -e .
 ```
 
+Esse comando instala as dependências definidas no `pyproject.toml` e registra o projeto em modo editável.
+
 ---
 
 ## 5. Adicione a base MovieLens
 
-Coloque os arquivos abaixo em:
+Coloque os arquivos abaixo dentro da pasta:
 
 ```text
 data/raw/
 ```
 
+A estrutura deve ficar assim:
+
 ```text
-movies.csv
-ratings.csv
+data/
+└── raw/
+    ├── movies.csv
+    └── ratings.csv
 ```
 
 ---
@@ -126,39 +290,22 @@ python main.py
 
 ---
 
-# 🏗️ Arquitetura Atual
-
-O fluxo da primeira versão é representado abaixo:
-
-```text
-movies.csv + ratings.csv
-            │
-            ▼
-   MovieLensDataLoader
-            │
-            ▼
-     movies + ratings
-            │
-            ▼
- BestSellerRecommender
-            │
-            ▼
-     Top N recomendações
-```
-
----
-
 # 🗺️ Roadmap
 
 ## ✅ v0.1
 
-- [x] Estrutura inicial do projeto
-- [x] MovieLensDataLoader
-- [x] Best Seller
+* [x] Estrutura inicial do projeto;
+* [x] MovieLensDataLoader;
+* [x] Sistema de recomendação Best Seller.
+
+## ✅ v0.2
+
+* [x] Sistema de recomendação por similaridade;
+* [x] Similaridade cosseno entre filmes;
+* [x] Retorno do filme utilizado como referência.
 
 ## 🚧 Próximas versões
 
-### v0.2
-
-- [ ] Busca de filmes
-- [ ] Similaridade entre filmes
+* []
+* []
+* []

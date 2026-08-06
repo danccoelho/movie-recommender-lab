@@ -1,5 +1,6 @@
 from movie_recommender.best_seller import BestSellerRecommender
 from movie_recommender.data_loader import MovieLensDataLoader
+from movie_recommender.similarity import SimilarityRecommender
 
 
 def main() -> None:
@@ -31,6 +32,24 @@ def main() -> None:
     )
 
     print(best_seller.recommend(top_n=10))
+
+    # Similaridade
+    print()
+    print("=" * 54  + " FILMES SIMILARES " + "=" * 50)
+    
+    similarity = SimilarityRecommender()
+
+    similarity.fit(
+        movies=movies,
+        ratings=ratings,
+    )
+
+    print(
+        similarity.recommend(
+            movie_id=1,
+            top_n=10,
+        )
+    )
 
 
 if __name__ == "__main__":
