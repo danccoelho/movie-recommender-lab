@@ -263,26 +263,7 @@ Esse comando instala as dependências definidas no `pyproject.toml` e registra o
 
 ---
 
-## 5. Adicione a base MovieLens
-
-Coloque os arquivos abaixo dentro da pasta:
-
-```text
-data/raw/
-```
-
-A estrutura deve ficar assim:
-
-```text
-data/
-└── raw/
-    ├── movies.csv
-    └── ratings.csv
-```
-
----
-
-## 6. Execute o projeto
+## 5. Execute o projeto
 
 ```bash
 python main.py
